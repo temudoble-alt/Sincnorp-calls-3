@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sincnorp Call</title>
+  <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: #777777;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    /* Pantalla de Login */
+    #login-screen, #lobby-screen, #call-screen {
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #login-screen.active, #lobby-screen.active, #call-screen.active {
+      display: flex;
+    }
+
+    .card {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 20px;
+      padding: 28px 22px;
+      width: 100%;
+      text-align: center;
+      backdrop-filter: blur(6px);
+    }
+
+    h1 {
+      font-family: 'Architects Daughter', cursive;
+      font-size: 2rem;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+
+    p.subtitle {
+      font-size: 0.95rem;
+      color: #e0e0e0;
+      margin-bottom: 20px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      font-size: 1.05rem;
+      outline: none;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    input[type="text"]::placeholder {
+      color: #cccccc;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #48f500;
+      color: #111;
+      font-weight: 700;
+      font-size: 1.05rem;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    /* Lobby - Lista de conectados */
+    .user-badge {
+      background: rgba(255, 255, 255, 0.15);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      margin-bottom: 18px;
+    }
+
+    .users-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 55dvh;
+      overflow-y: auto;
+    }
+
+    .user-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 14px 16px;
+      border-radius: 14px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 1.05rem;
+    }
+
+    .dot-online {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #48f500;
+      box-shadow: 0 0 8px #48f500;
+    }
+
+    .btn-call-small {
+      background: #48f500;
+      color: #000;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Pantalla de Llamada (Idéntica a la imagen) */
+    #call-screen {
+      justify-content: space-between;
+      min-height: 92dvh;
+      padding-top: 30px;
+      padding-bottom: 40px;
+    }
+
+    .caller-header {
+      text-align: center;
+    }
+
+    .caller-name {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .call-status {
+      font-size: 1rem;
+      color: #e6e6e6;
+      min-height: 24px;
+    }
+
+    /* Triángulo exacto de botones */
+    .controls-triangle {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 36px;
+      margin-top: auto;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .bottom-row {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      padding: 0 10px;
+    }
+
+    .action-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .circle-btn {
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    }
+
+    .circle-btn:active {
+      transform: scale(0.92);
+    }
+
+    .circle-btn.hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .btn-decline {
+      background-color: #ff0000;
+    }
+
+    .btn-accept {
+      background-color: #48f500;
+    }
+
+    .btn-sincnorp {
+      background-color: #6a00f4;
+    }
+
+    .handwritten-label {
+      font-family: 'Architects Daughter', cursive;
+      font-size: 1.85rem;
+      color: #ffffff;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      line-height: 1;
+    }
+
+    /* Letra i con estrellita arriba */
+    .star-i {
+      position: relative;
+      display: inline-block;
+    }
+
+    .star-i::before {
+      content: "☆";
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.15rem;
+      color: #ffffff;
+    }
+
+    /* Iconos SVG estilo trazo grueso blanco */
+    .phone-icon {
+      width: 56px;
+      height: 56px;
+      fill: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. PANTALLA DE NOMBRE -->
+  <div id="login-screen" class="active">
+    <div class="card">
+      <h1>Sincnorp</h1>
+      <p class="subtitle">Pon tu nombre para ver quién está conectado</p>
+      <input type="text" id="username-input" placeholder="Tu nombre..." maxlength="20" />
+      <button class="btn-primary" id="join-btn">Entrar</button>
+    </div>
+  </div>
+
+  <!-- 2. LISTA DE USUARIOS CONECTADOS -->
+  <div id="lobby-screen">
+    <div class="user-badge" id="my-name-badge">Conectado como: ...</div>
+    <div class="card">
+      <h2 style="margin-bottom: 14px; font-size: 1.2rem;">Usuarios conectados</h2>
+      <div class="users-list" id="users-list">
+        <p style="color: #ccc; font-size: 0.9rem;">No hay nadie más conectado todavía...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. PANTALLA DE LLAMADA (IGUAL A LA IMAGEN) -->
+  <div id="call-screen">
+    <div class="caller-header">
+      <div class="caller-name" id="remote-user-name">Usuario</div>
+      <div class="call-status" id="call-status-text">Llamando...</div>
+    </div>
+
+    <div class="controls-triangle">
+      <!-- ARRIBA: DECLINE -->
+      <div class="top-row">
+        <div class="action-wrapper">
+          <button class="circle-btn btn-decline" id="btn-decline" title="Decline">
+            <!-- Auricular horizontal hacia abajo -->
+            <svg class="phone-icon" viewBox="0 0 100 100">
+              <path d="M18 58 C18 40, 82 40, 82 58 L82 68 C82 72, 78 74, 74 74 L64 74 C60 74, 58 71, 58 67 L58 60 C48 58, 52 58, 42 60 L42 67 C42 71, 40 74, 36 74 L26 74 C22 74, 18 72, 18 68 Z" />
+            </svg>
+          </button>
+          <span class="handwritten-label">decl<span class="star-i">i</span>ne</span>
+        </div>
+      </div>
+
+      <!-- ABAJO: ACCEPT Y SINCNORP -->
+      <div class="bottom-row">
+        <!-- IZQUIERDA: ACCEPT -->
+        <div class="action-wrapper" id="accept-wrapper">
+          <button class="circle-btn btn-accept" id="btn-accept" title="Accept">
+            <!-- Auricular vertical -->
+            <svg class="phone-icon" viewBox="0 0 100 100">
+              <path d="M58 18 C40 18, 40 82, 58 82 L68 82 C72 82, 74 78, 74 74 L74 64 C74 60, 71 58, 67 58 L60 58 C58 48, 58 52, 60 42 L67 42 C71 42, 74 40, 74 36 L74 26 C74 22, 72 18, 68 18 Z" />
+            </svg>
+          </button>
+          <span class="handwritten-label">Accept</span>
+        </div>
+
+        <!-- DERECHA: SINCNORP -->
+        <div class="action-wrapper" id="sincnorp-wrapper">
+          <button class="circle-btn btn-sincnorp" id="btn-sincnorp" title="Sincnorp">
+            <!-- Auricular inclinado -->
+            <svg class="phone-icon" viewBox="0 0 100 100">
+              <path d="M68 22 C82 35, 42 82, 24 68 L17 61 C14 58, 15 53, 18 50 L26 43 C29 40, 33 41, 36 44 L41 49 C49 43, 52 40, 57 32 L52 27 C49 24, 49 20, 52 17 L60 10 C63 7, 67 8, 70 11 Z" />
+            </svg>
+          </button>
+          <span class="handwritten-label">s<span class="star-i">i</span>ncnorp</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio remoto invisible -->
+  <audio id="remote-audio" autoplay playsinline></audio>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+
+    // Pantallas
+    const loginScreen = document.getElementById('login-screen');
+    const lobbyScreen = document.getElementById('lobby-screen');
+    const callScreen = document.getElementById('call-screen');
+
+    // Elementos UI
+    const usernameInput = document.getElementById('username-input');
+    const joinBtn = document.getElementById('join-btn');
+    const myNameBadge = document.getElementById('my-name-badge');
+    const usersListEl = document.getElementById('users-list');
+
+    const remoteUserNameEl = document.getElementById('remote-user-name');
+    const callStatusText = document.getElementById('call-status-text');
+    const btnDecline = document.getElementById('btn-decline');
+    const btnAccept = document.getElementById('btn-accept');
+    const btnSincnorp = document.getElementById('btn-sincnorp');
+    const acceptWrapper = document.getElementById('accept-wrapper');
+    const sincnorpWrapper = document.getElementById('sincnorp-wrapper');
+    const remoteAudio = document.getElementById('remote-audio');
+
+    let myName = '';
+    let currentPeerId = null;
+    let peerConnection = null;
+    let localStream = null;
+    let incomingOffer = null;
+    let isSincnorped = false;
+
+    const rtcConfig = {
+      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+    };
+
+    function showScreen(screen) {
+      loginScreen.classList.remove('active');
+      lobbyScreen.classList.remove('active');
+      callScreen.classList.remove('active');
+      screen.classList.add('active');
+    }
+
+    // 1. Entrar con nombre
+    joinBtn.addEventListener('click', () => {
+      const val = usernameInput.value.trim();
+      if (!val) return;
+      myName = val;
+      myNameBadge.textContent = `Conectado como: ${myName}`;
+      socket.emit('register', myName);
+      showScreen(lobbyScreen);
+    });
+
+    usernameInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') joinBtn.click();
+    });
+
+    // Actualizar lista de usuarios conectados
+    socket.on('users-list', (users) => {
+      usersListEl.innerHTML = '';
+      const entries = Object.entries(users).filter(([id]) => id !== socket.id);
+
+      if (entries.length === 0) {
+        usersListEl.innerHTML = '<p style="color: #ccc; font-size: 0.9rem;">No hay nadie más conectado todavía...</p>';
+        return;
+      }
+
+      entries.forEach(([id, name]) => {
+        const div = document.createElement('div');
+        div.className = 'user-item';
+        div.innerHTML = `
+          <div class="user-info">
+            <span class="dot-online"></span>
+            <span>${escapeHtml(name)}</span>
+          </div>
+          <button class="btn-call-small">Llamar</button>
+        `;
+        div.querySelector('button').addEventListener('click', () => startCall(id, name));
+        usersListEl.appendChild(div);
+      });
+    });
+
+    // Crear conexión WebRTC
+    function createPeerConnection(targetId) {
+      const pc = new RTCPeerConnection(rtcConfig);
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          socket.emit('ice-candidate', {
+            to: targetId,
+            candidate: event.candidate
+          });
+        }
+      };
+
+      pc.ontrack = (event) => {
+        remoteAudio.srcObject = event.streams[0];
+      };
+
+      return pc;
+    }
+
+    // 2. Llamar a alguien
+    async function startCall(targetId, targetName) {
+      currentPeerId = targetId;
+      isSincnorped = false;
+      remoteUserNameEl.textContent = targetName;
+      callStatusText.textContent = 'Llamando...';
+
+      // Ocultar Accept y Sincnorp mientras llamas (solo puedes colgar con Decline)
+      acceptWrapper.style.visibility = 'hidden';
+      sincnorpWrapper.style.visibility = 'hidden';
+      showScreen(callScreen);
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        // Si no tiene micro o lo deniega, igual permite llamar sin audio saliente
+        localStream = null;
+      }
+
+      peerConnection = createPeerConnection(targetId);
+      if (localStream) {
+        localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+      } else {
+        peerConnection.addTransceiver('audio', { direction: 'recvonly' });
+      }
+
+      const offer = await peerConnection.createOffer();
+      await peerConnection.setLocalDescription(offer);
+
+      socket.emit('call-user', {
+        to: targetId,
+        offer
+      });
+    }
+
+    // 3. Recibir llamada entrante
+    socket.on('incoming-call', ({ from, fromName, offer }) => {
+      if (currentPeerId) {
+        // Ocupado
+        socket.emit('decline-call', { to: from });
+        return;
+      }
+
+      currentPeerId = from;
+      incomingOffer = offer;
+      isSincnorped = false;
+
+      remoteUserNameEl.textContent = fromName;
+      callStatusText.textContent = 'Llamada entrante...';
+
+      // Mostrar los 3 botones igual que en tu imagen
+      acceptWrapper.style.visibility = 'visible';
+      sincnorpWrapper.style.visibility = 'visible';
+      showScreen(callScreen);
+    });
+
+    // OPCIÓN A: ACCEPT (Contestar con audio real)
+    btnAccept.addEventListener('click', async () => {
+      if (!incomingOffer || !currentPeerId) return;
+
+      acceptWrapper.style.visibility = 'hidden';
+      sincnorpWrapper.style.visibility = 'hidden';
+      callStatusText.textContent = 'En llamada';
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        localStream = null;
+      }
+
+      peerConnection = createPeerConnection(currentPeerId);
+      if (localStream) {
+        localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+      }
+
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(incomingOffer));
+      const answer = await peerConnection.createAnswer();
+      await peerConnection.setLocalDescription(answer);
+
+      socket.emit('answer-call', {
+        to: currentPeerId,
+        answer,
+        mode: 'accept'
+      });
+      incomingOffer = null;
+    });
+
+    // OPCIÓN B: SINCNORP (Contestar sin grabar/enviar tu audio, como contestar y colgar a la vez)
+    btnSincnorp.addEventListener('click', async () => {
+      if (!incomingOffer || !currentPeerId) return;
+
+      isSincnorped = true;
+      acceptWrapper.style.visibility = 'hidden';
+      sincnorpWrapper.style.visibility = 'hidden';
+      callStatusText.textContent = 'Sincnorpeado (tu audio no se envía)';
+
+      // NO pedimos micrófono ni agregamos pistas de audio saliente
+      peerConnection = createPeerConnection(currentPeerId);
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(incomingOffer));
+
+      const answer = await peerConnection.createAnswer();
+      await peerConnection.setLocalDescription(answer);
+
+      socket.emit('answer-call', {
+        to: currentPeerId,
+        answer,
+        mode: 'sincnorp'
+      });
+      incomingOffer = null;
+    });
+
+    // OPCIÓN C: DECLINE (Rechazar o colgar)
+    btnDecline.addEventListener('click', () => {
+      if (!currentPeerId) return;
+      if (incomingOffer) {
+        socket.emit('decline-call', { to: currentPeerId });
+      } else {
+        socket.emit('hang-up', { to: currentPeerId });
+      }
+      resetCall();
+    });
+
+    // Cuando el otro contesta (ya sea Accept o Sincnorp, para el que llama se ve contestada)
+    socket.on('call-answered', async ({ answer }) => {
+      if (!peerConnection) return;
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+      callStatusText.textContent = 'En llamada';
+    });
+
+    socket.on('ice-candidate', async ({ candidate }) => {
+      if (peerConnection && candidate) {
+        try {
+          await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+        } catch (e) {}
+      }
+    });
+
+    socket.on('call-declined', () => {
+      callStatusText.textContent = 'Llamada rechazada';
+      setTimeout(resetCall, 1200);
+    });
+
+    socket.on('call-ended', () => {
+      callStatusText.textContent = 'Llamada finalizada';
+      setTimeout(resetCall, 1000);
+    });
+
+    function resetCall() {
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      if (peerConnection) {
+        peerConnection.close();
+        peerConnection = null;
+      }
+      remoteAudio.srcObject = null;
+      currentPeerId = null;
+      incomingOffer = null;
+      isSincnorped = false;
+      showScreen(lobbyScreen);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+  </script>
+</body>
+</html>
